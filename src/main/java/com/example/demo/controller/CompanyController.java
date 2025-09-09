@@ -50,6 +50,15 @@ public class CompanyController {
         ));
     }
 
+    @PutMapping("/companies/{id}")
+    public Company updateCompany(@PathVariable long id, @RequestBody Company updatedCompany) {
+        Company company = companies.stream().filter(comp -> comp.id == id).findFirst().orElse(null);
+        if (company != null) {
+            company.setName(updatedCompany.getName());
+        }
+        return company;
+    }
+
 
     public static class Company {
         private long id;

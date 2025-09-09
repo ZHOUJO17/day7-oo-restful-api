@@ -64,5 +64,33 @@ class CompanyTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void should_get_companies_with_pagination_when_get_given_page_and_size() throws Exception {
+        mockMvc.perform(get("/companies").param("page", "1").param("size", "5").contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void should_update_company_when_put_given_valid_company_data() throws Exception {
+        // First create a company
+        String requestBody = """
+                {
+                    "name":"Spring Company"
+                }
+                """;
+        mockMvc.perform(post("/companies").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+                .andExpect(status().isCreated());
+
+        // Then update the company
+        String updateBody = """
+                {
+                    "name":"Updated Spring Company"
+                }
+                """;
+        mockMvc.perform(put("/companies/{id}", 1).contentType(MediaType.APPLICATION_JSON).content(updateBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Updated Spring Company"));
+    }
+
 
 }
