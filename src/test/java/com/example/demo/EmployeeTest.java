@@ -126,4 +126,36 @@ class EmployeeTest {
         mockMvc.perform(delete("/employees/{id}", 1).contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNoContent());
     }
+
+    @Test
+    void should_return_correct_employees_when_get_with_pagination() throws Exception {
+        // First create multiple employees for pagination test
+        for (int i = 1; i <= 10; i++) {
+            String requestBody = """
+                    {
+                        "name":"Employee%d",
+                        "age":%d,
+                        "gender":"Male",
+                        "salary":%d.0
+                    }
+                    """.formatted(i, 20 + i, 5000 + i * 1000);
+            mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+                    .andExpect(status().isCreated());
+        }
+
+        // Test pagination - page 1, size 5 should return first 5 employees
+        mockMvc.perform(get("/employees").param("page", "1").param("size", "5").contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(5))
+                .andExpect(jsonPath("$[0].name").value("Employee1"))
+                .andExpect(jsonPath("$[4].name").value("Employee5"));
+
+        // Test pagination - page 2, size 5 should return next 5 employees
+        mockMvc.perform(get("/employees").param("page", "2").param("size", "5").contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(5))
+                .andExpect(jsonPath("$[0].name").value("Employee6"))
+                .andExpect(jsonPath("$[4].name").value("Employee10"));
+    }
+
 }

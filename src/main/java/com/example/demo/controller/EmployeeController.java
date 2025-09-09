@@ -38,13 +38,12 @@ public class EmployeeController {
                                          @RequestParam(required = false) Integer page,
                                          @RequestParam(required = false) Integer size){
         List<Employee> result = employees;
-        
-        // Filter by gender if provided
+
         if (gender != null) {
             result = result.stream().filter(employee -> employee.gender.equalsIgnoreCase(gender)).toList();
         }
         
-        // Apply pagination if provided
+
         if (page != null && size != null) {
             int startIndex = (page - 1) * size;
             int endIndex = Math.min(startIndex + size, result.size());
