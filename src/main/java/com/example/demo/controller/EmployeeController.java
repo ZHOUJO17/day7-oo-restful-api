@@ -13,9 +13,13 @@ import java.util.Objects;
 public class EmployeeController {
     private List<Employee> employees = new ArrayList<>();
 
+    public List<Employee> getEmployees() {
+        return employees;
+    }
+
 
     @PostMapping("/employees")
-    public ResponseEntity<Map<String,Long>> createEmployee1(@RequestBody Employee employee){
+    public ResponseEntity<Map<String,Long>> createEmployee(@RequestBody Employee employee){
         employee.setId(employees.size()+1);
         employees.add(employee);
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
@@ -30,9 +34,30 @@ public class EmployeeController {
     }
 
     @GetMapping("/employees")
-    public List<Employee> queryEmployeeByGender(@RequestParam String gender){
-        return employees.stream().filter(employee -> employee.gender.equals(gender)).toList();
+    public List<Employee> getAllEmployees(@RequestParam(required = false) String gender,
+                                         @RequestParam(required = false) Integer page,
+                                         @RequestParam(required = false) Integer size){
+        List<Employee> result = employees;
+        
+        // Filter by gender if provided
+        if (gender != null) {
+            result = result.stream().filter(employee -> employee.gender.equalsIgnoreCase(gender)).toList();
+        }
+        
+        // Apply pagination if provided
+        if (page != null && size != null) {
+            int startIndex = (page - 1) * size;
+            int endIndex = Math.min(startIndex + size, result.size());
+            if (startIndex < result.size()) {
+                result = result.subList(startIndex, endIndex);
+            } else {
+                result = new ArrayList<>();
+            }
+        }
+        
+        return result;
     }
+
 
     public static class Employee{
         private long id;

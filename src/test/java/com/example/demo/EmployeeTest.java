@@ -67,11 +67,17 @@ class EmployeeTest {
                 .andExpect(jsonPath("$.salary").value(9000.0));
     }
 
+    @Test
+    void should_get_all_employees_when_get_given_no_parameters() throws Exception {
+        mockMvc.perform(get("/employees").contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk());
+    }
 
     @Test
     void should_get_male_employees_when_get_given_gender_male() throws Exception {
         mockMvc.perform(get("/employees").param("gender", "male").contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk());
     }
+
 
 }
