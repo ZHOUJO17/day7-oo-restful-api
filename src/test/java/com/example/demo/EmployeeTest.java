@@ -108,4 +108,22 @@ class EmployeeTest {
                 .andExpect(jsonPath("$.salary").value(12000.0));
     }
 
+    @Test
+    void should_delete_employee_when_delete_given_employee_id() throws Exception {
+        // First create an employee
+        String requestBody = """
+                {
+                    "name":"Jonny",
+                    "age":18,
+                    "gender":"Male",
+                    "salary":9000.0
+                }
+                """;
+        mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+                .andExpect(status().isCreated());
+
+        // Then delete the employee
+        mockMvc.perform(delete("/employees/{id}", 1).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNoContent());
+    }
 }

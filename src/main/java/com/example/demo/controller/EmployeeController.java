@@ -68,6 +68,11 @@ public class EmployeeController {
         return employee;
     }
 
+    @DeleteMapping("/employees/{id}")
+    public ResponseEntity<Void> deleteEmployee(@PathVariable long id){
+        employees.removeIf(employee -> employee.id == id);
+        return ResponseEntity.noContent().build();
+    }
 
     public static class Employee{
         private long id;
