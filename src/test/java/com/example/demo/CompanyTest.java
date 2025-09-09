@@ -28,7 +28,17 @@ class CompanyTest {
         companyController.getCompanies().clear();
     }
 
-
+    @Test
+    void should_create_company_when_post_given_a_valid_body() throws Exception {
+        String requestBody = """
+                {
+                    "name":"Spring Company"
+                }
+                """;
+        mockMvc.perform(post("/companies").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(1));
+    }
 
     @Test
     void should_get_company_when_get_given_a_company_id() throws Exception {

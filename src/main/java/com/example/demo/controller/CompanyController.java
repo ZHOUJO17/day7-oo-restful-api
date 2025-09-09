@@ -40,6 +40,16 @@ public class CompanyController {
         return companies.stream().filter(company -> company.id == id).findFirst().orElse(null);
     }
 
+    @PostMapping("/companies")
+    public ResponseEntity<Map<String, Long>> createCompany(@RequestBody Company company) {
+        company.setId(companies.size() + 1);
+        companies.add(company);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                "id",
+                company.id
+        ));
+    }
+
 
     public static class Company {
         private long id;
