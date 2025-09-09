@@ -80,4 +80,32 @@ class EmployeeTest {
     }
 
 
+
+    @Test
+    void should_update_employee_when_put_given_valid_employee_data() throws Exception {
+        // First create an employee
+        String requestBody = """
+                {
+                    "name":"Jonny",
+                    "age":18,
+                    "gender":"Male",
+                    "salary":9000.0
+                }
+                """;
+        mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+                .andExpect(status().isCreated());
+
+        // Then update the employee
+        String updateBody = """
+                {
+                    "age":25,
+                    "salary":12000.0
+                }
+                """;
+        mockMvc.perform(put("/employees/{id}", 1).contentType(MediaType.APPLICATION_JSON).content(updateBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.age").value(25))
+                .andExpect(jsonPath("$.salary").value(12000.0));
+    }
+
 }

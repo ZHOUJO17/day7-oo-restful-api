@@ -58,6 +58,16 @@ public class EmployeeController {
         return result;
     }
 
+    @PutMapping("/employees/{id}")
+    public Employee updateEmployee(@PathVariable long id, @RequestBody Employee updatedEmployee){
+        Employee employee = employees.stream().filter(emp -> emp.id == id).findFirst().orElse(null);
+        if (employee != null) {
+            employee.setAge(updatedEmployee.getAge());
+            employee.setSalary(updatedEmployee.getSalary());
+        }
+        return employee;
+    }
+
 
     public static class Employee{
         private long id;
