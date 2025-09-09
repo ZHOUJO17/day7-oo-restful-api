@@ -31,9 +31,28 @@ class CompanyTest {
 
 
     @Test
+    void should_get_company_when_get_given_a_company_id() throws Exception {
+        // First create a company
+        String requestBody = """
+                {
+                    "name":"Spring Company"
+                }
+                """;
+        mockMvc.perform(post("/companies").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+                .andExpect(status().isCreated());
+
+        // Then get the company
+        mockMvc.perform(get("/companies/{id}", 1).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.name").value("Spring Company"));
+    }
+
+    @Test
     void should_get_all_companies_when_get_given_no_parameters() throws Exception {
         mockMvc.perform(get("/companies").contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk());
     }
+
 
 }

@@ -35,6 +35,10 @@ public class CompanyController {
         return result;
     }
 
+    @GetMapping("/companies/{id}")
+    public Company getCompany(@PathVariable long id) {
+        return companies.stream().filter(company -> company.id == id).findFirst().orElse(null);
+    }
 
 
     public static class Company {
