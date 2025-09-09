@@ -92,5 +92,19 @@ class CompanyTest {
                 .andExpect(jsonPath("$.name").value("Updated Spring Company"));
     }
 
+    @Test
+    void should_delete_company_when_delete_given_company_id() throws Exception {
+        // First create a company
+        String requestBody = """
+                {
+                    "name":"Spring Company"
+                }
+                """;
+        mockMvc.perform(post("/companies").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+                .andExpect(status().isCreated());
 
+        // Then delete the company
+        mockMvc.perform(delete("/companies/{id}", 1).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNoContent());
+    }
 }

@@ -59,6 +59,11 @@ public class CompanyController {
         return company;
     }
 
+    @DeleteMapping("/companies/{id}")
+    public ResponseEntity<Void> deleteCompany(@PathVariable long id) {
+        companies.removeIf(company -> company.id == id);
+        return ResponseEntity.noContent().build();
+    }
 
     public static class Company {
         private long id;
