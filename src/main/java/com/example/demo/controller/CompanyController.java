@@ -1,0 +1,67 @@
+package com.example.demo.controller;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+public class CompanyController {
+    private List<Company> companies = new ArrayList<>();
+
+    public List<Company> getCompanies() {
+        return companies;
+    }
+
+    @GetMapping("/companies")
+    public List<Company> getAllCompanies(@RequestParam(required = false) Integer page,
+                                        @RequestParam(required = false) Integer size) {
+        List<Company> result = companies;
+        
+        // Apply pagination if provided
+        if (page != null && size != null) {
+            int startIndex = (page - 1) * size;
+            int endIndex = Math.min(startIndex + size, result.size());
+            if (startIndex < result.size()) {
+                result = result.subList(startIndex, endIndex);
+            } else {
+                result = new ArrayList<>();
+            }
+        }
+        
+        return result;
+    }
+
+
+
+    public static class Company {
+        private long id;
+        private String name;
+
+        public Company() {}
+
+        public Company(long id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+
+        public long getId() {
+            return id;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public void setId(long id) {
+            this.id = id;
+        }
+
+        public void setName(String name) {
+            this.name = name;
+        }
+    }
+}
