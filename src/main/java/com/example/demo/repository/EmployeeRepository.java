@@ -32,5 +32,35 @@ public class EmployeeRepository {
         return employees.stream().filter(employee -> employee.getId() == id).findFirst().orElse(null);
     }
 
+    public List<Employee> getAllEmployees(String gender, Integer page, Integer size){
+        List<Employee> result = employees;
+
+        if (gender != null) {
+            result = result.stream().filter(employee -> employee.getGender().equalsIgnoreCase(gender)).toList();
+        }
+
+
+        if (page != null && size != null) {
+            int startIndex = (page - 1) * size;
+            int endIndex = Math.min(startIndex + size, result.size());
+            if (startIndex < result.size()) {
+                result = result.subList(startIndex, endIndex);
+            } else {
+                result = new ArrayList<>();
+            }
+        }
+
+        return result;
+    }
+
+    public Employee updateEmployee(long id, Employee updatedEmployee){
+        Employee employee = employees.stream().filter(emp -> emp.getId() == id && emp.isActiveStatus()).findFirst().orElse(null);
+        if (employee != null) {
+            employee.setAge(updatedEmployee.getAge());
+            employee.setSalary(updatedEmployee.getSalary());
+        }
+
+        return updatedEmployee;
+    }
 
 }

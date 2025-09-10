@@ -42,5 +42,9 @@ public class EmployeeService {
         return employee;
     }
 
+    public List<Employee> getAllEmployees(String gender, Integer page, Integer size){
+        return employeeRepository.getAllEmployees(gender,page,size);
+    }
+
 
 }

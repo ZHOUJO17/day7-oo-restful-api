@@ -77,8 +77,6 @@ public class EmployeeServiceTest {
         verify(employeeRepository,times(1)).createEmployee(any());
     }
 
-
-
     @Test
     void should_throw_exception_when_create_employee_over_30_with_low_salary() {
         Employee employee = new Employee();

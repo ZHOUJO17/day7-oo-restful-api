@@ -30,5 +30,12 @@ public class EmployeeController {
         return ResponseEntity.ok(employeeService.getEmployee(id));
     }
 
+    @GetMapping("/employees")
+    public List<Employee> getAllEmployees(@RequestParam(required = false) String gender,
+                                         @RequestParam(required = false) Integer page,
+                                         @RequestParam(required = false) Integer size){
+        return employeeService.getAllEmployees(gender,page,size);
+    }
+
 
 }
