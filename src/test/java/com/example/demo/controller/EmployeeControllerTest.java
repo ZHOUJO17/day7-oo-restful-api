@@ -58,7 +58,6 @@ class EmployeeControllerTest {
         mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
                 .andExpect(status().isCreated());
 
-        // Then get the employee
         mockMvc.perform(get("/employees/{id}",1).contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
@@ -83,7 +82,6 @@ class EmployeeControllerTest {
 
     @Test
     void should_update_employee_when_put_given_valid_employee_data() throws Exception {
-        // First create an employee
         String requestBody = """
                 {
                     "name":"Jonny",
@@ -95,7 +93,6 @@ class EmployeeControllerTest {
         mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
                 .andExpect(status().isCreated());
 
-        // Then update the employee
         String updateBody = """
                 {
                     "age":25,
@@ -110,7 +107,6 @@ class EmployeeControllerTest {
 
     @Test
     void should_delete_employee_when_delete_given_employee_id() throws Exception {
-        // First create an employee
         String requestBody = """
                 {
                     "name":"Jonny",
@@ -122,7 +118,6 @@ class EmployeeControllerTest {
         mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
                 .andExpect(status().isCreated());
 
-        // Then delete the employee (should return employee with activeStatus false)
         mockMvc.perform(delete("/employees/{id}", 1).contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activeStatus").value(false));
@@ -130,7 +125,6 @@ class EmployeeControllerTest {
 
     @Test
     void should_return_correct_employees_when_get_with_pagination() throws Exception {
-        // First create multiple employees for pagination test
         for (int i = 1; i <= 10; i++) {
             String requestBody = """
                     {
@@ -144,14 +138,12 @@ class EmployeeControllerTest {
                     .andExpect(status().isCreated());
         }
 
-        // Test pagination - page 1, size 5 should return first 5 employees
         mockMvc.perform(get("/employees").param("page", "1").param("size", "5").contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(5))
                 .andExpect(jsonPath("$[0].name").value("Employee1"))
                 .andExpect(jsonPath("$[4].name").value("Employee5"));
 
-        // Test pagination - page 2, size 5 should return next 5 employees
         mockMvc.perform(get("/employees").param("page", "2").param("size", "5").contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(5))
@@ -196,7 +188,6 @@ class EmployeeControllerTest {
 
     @Test
     void should_get_false_active_status_when_delete_given_valid_id() throws Exception {
-        // First create an employee
         String requestBody = """
                 {
                     "name":"Test Employee",
@@ -209,12 +200,10 @@ class EmployeeControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.activeStatus").value(true));
 
-        // Then delete the employee and verify activeStatus is false
         mockMvc.perform(delete("/employees/{id}",1).contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activeStatus").value(false));
 
-        // Also verify by getting the employee that it shows as inactive
         mockMvc.perform(get("/employees/{id}",1).contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activeStatus").value(false));
@@ -222,7 +211,6 @@ class EmployeeControllerTest {
 
     @Test
     void should_get_400_when_put_given_inactive_employee() throws Exception {
-        // First create an employee
         String requestBody = """
                 {
                     "name":"Test Employee",
@@ -234,11 +222,9 @@ class EmployeeControllerTest {
         mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
                 .andExpect(status().isCreated());
 
-        // Delete the employee (set activeStatus to false)
         mockMvc.perform(delete("/employees/{id}",1).contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk());
 
-        // Try to update the inactive employee
         String updateBody = """
                 {
                     "age":30,

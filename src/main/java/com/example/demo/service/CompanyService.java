@@ -1,6 +1,10 @@
 package com.example.demo.service;
 
+import com.example.demo.constant.CompanyErrorMessage;
+import com.example.demo.exception.IdNotExistException;
 import com.example.demo.pojo.Company;
+import com.example.demo.repository.CompanyRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -9,58 +13,39 @@ import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
 public class CompanyService {
-    private List<Company> companies = new ArrayList<>();
-
-    public List<Company> getCompanies() {
-        return companies;
-    }
+    @Autowired
+    private CompanyRepository companyRepository;
 
     public void clearContext(){
-        companies.clear();
+        companyRepository.clearContext();
     }
 
     public List<Company> getAllCompanies(Integer page, Integer size) {
-        List<Company> result = companies;
-        
-        // Apply pagination if provided
-        if (page != null && size != null) {
-            int startIndex = (page - 1) * size;
-            int endIndex = Math.min(startIndex + size, result.size());
-            if (startIndex < result.size()) {
-                result = result.subList(startIndex, endIndex);
-            } else {
-                result = new ArrayList<>();
-            }
-        }
-        
-        return result;
+        return companyRepository.getAllCompanies(page,size);
     }
 
     public Company getCompany(long id) {
-        return companies.stream().filter(company -> company.getId() == id).findFirst().orElse(null);
+        Company company = companyRepository.getCompany(id);
+        if(company == null) {
+            throw new IdNotExistException(CompanyErrorMessage.COMPANY_NOT_FOUND);
+        }
+
+       return company;
     }
 
     public Map<String, Long> createCompany(Company company) {
-        company.setId(companies.size() + 1);
-        companies.add(company);
-        return Map.of(
-                "id",
-                company.getId()
-        );
+        return companyRepository.createCompany(company);
     }
 
     public Company updateCompany(long id, Company updatedCompany) {
-        Company company = companies.stream().filter(comp -> comp.getId() == id).findFirst().orElse(null);
-        if (company != null) {
-            company.setName(updatedCompany.getName());
-        }
-        return company;
+        return companyRepository.updateCompany(id,updatedCompany);
     }
 
     public void deleteCompany(long id) {
-        companies.removeIf(company -> company.getId() == id);
+        companyRepository.deleteCompany(id);
     }
 }
