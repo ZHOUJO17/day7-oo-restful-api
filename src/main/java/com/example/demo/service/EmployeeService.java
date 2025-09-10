@@ -59,6 +59,11 @@ public class EmployeeService {
         return employeeRepository.updateEmployee(id, updatedEmployee);
     }
 
+    public Employee deleteEmployee(long id) {
+        Employee employee = getEmployee(id);
 
+        employee.setActiveStatus(false);
+        return employeeRepository.updateEmployee(id, employee);
+    }
 
 }

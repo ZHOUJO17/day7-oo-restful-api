@@ -77,6 +77,25 @@ public class EmployeeServiceTest {
         verify(employeeRepository,times(1)).createEmployee(any());
     }
 
+    @Test
+    void should_get_false_active_status_when_delete_given_valid_id() throws Exception {
+        Employee employee = new Employee();
+        employee.setAge(25);
+        employee.setSalary(22000);
+        employee.setName("Test Employee");
+        employee.setGender("Male");
+
+        when(employeeRepository.createEmployee(any())).thenReturn(new ObjectMapper().convertValue(employee,Map.class));
+        when(employeeRepository.getEmployee(1L)).thenReturn(employee);
+
+        Employee deletedEmployee = new Employee();
+        deletedEmployee.setActiveStatus(false);
+        when(employeeRepository.updateEmployee(eq(1L), any())).thenReturn(deletedEmployee);
+
+        employeeService.createEmployee(employee);
+        Employee result = employeeService.deleteEmployee(1);
+        assertFalse(result.isActiveStatus());
+    }
 
     @Test
     void should_throw_exception_when_update_inactive_employee() {
