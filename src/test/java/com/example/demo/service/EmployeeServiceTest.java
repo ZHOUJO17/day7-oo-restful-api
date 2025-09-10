@@ -1,5 +1,6 @@
 package com.example.demo.service;
 
+import com.example.demo.constant.EmployeeErrorMessage;
 import com.example.demo.exception.IdNotExistException;
 import com.example.demo.exception.IllegalAgeAndSalaryException;
 import com.example.demo.exception.IllegalAgeException;
@@ -42,27 +43,30 @@ public class EmployeeServiceTest {
     @Test
     void should_not_create_when_post_given_invalid_employee(){
         Employee employee = new Employee(1,"Jonny",17,9000.0,"Male");
-        assertThrows(IllegalAgeException.class,()->{
+        IllegalAgeException exception = assertThrows(IllegalAgeException.class,()->{
             employeeService.createEmployee(employee);
         });
+        assertEquals(EmployeeErrorMessage.INVALID_AGE, exception.getMessage());
     }
 
     @Test
     void should_get_exception_when_get_given_invalid_id(){
         when(employeeRepository.getEmployee((long)1)).thenReturn(null);
-        assertThrows(IdNotExistException.class,()->{
+        IdNotExistException exception = assertThrows(IdNotExistException.class,()->{
             employeeService.getEmployee(1);
         });
+        assertEquals(String.format(EmployeeErrorMessage.EMPLOYEE_NOT_FOUND, 1), exception.getMessage());
     }
 
     @Test
     void should_get_exception_when_post_given_invalid_age_and_salary(){
-        assertThrows(IllegalAgeAndSalaryException.class,()->{
+        IllegalAgeAndSalaryException exception = assertThrows(IllegalAgeAndSalaryException.class,()->{
             Employee employee = new Employee();
             employee.setAge(35);
             employee.setSalary(19000);
             employeeService.createEmployee(employee);
         });
+        assertEquals(EmployeeErrorMessage.INVALID_AGE_SALARY_COMBINATION, exception.getMessage());
     }
 
     @Test
@@ -122,9 +126,10 @@ public class EmployeeServiceTest {
         employee.setName("Test Employee");
         employee.setGender("Male");
         
-        assertThrows(IllegalAgeAndSalaryException.class, () -> {
+        IllegalAgeAndSalaryException exception = assertThrows(IllegalAgeAndSalaryException.class, () -> {
             employeeService.createEmployee(employee);
         });
+        assertEquals(EmployeeErrorMessage.INVALID_AGE_SALARY_COMBINATION, exception.getMessage());
     }
 
 

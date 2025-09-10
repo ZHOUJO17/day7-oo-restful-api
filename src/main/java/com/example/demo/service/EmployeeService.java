@@ -1,5 +1,6 @@
 package com.example.demo.service;
 
+import com.example.demo.constant.EmployeeErrorMessage;
 import com.example.demo.exception.IdNotExistException;
 import com.example.demo.exception.IllegalAgeAndSalaryException;
 import com.example.demo.exception.IllegalAgeException;
@@ -24,11 +25,10 @@ public class EmployeeService {
 
     public Map<String, Object> createEmployee(Employee employee) {
         if (employee.getAge() < 18) {
-            throw new IllegalAgeException("Age must be 18 or older");
+            throw new IllegalAgeException(EmployeeErrorMessage.INVALID_AGE);
         }
-
         if (employee.getAge() >= 30 && employee.getSalary() < 20000) {
-            throw new IllegalAgeAndSalaryException("Employees over 30 years of age with a salary below 20000 cannot be created");
+            throw new IllegalAgeAndSalaryException(EmployeeErrorMessage.INVALID_AGE_SALARY_COMBINATION);
         }
 
         return employeeRepository.createEmployee(employee);
@@ -37,7 +37,7 @@ public class EmployeeService {
     public Employee getEmployee(long id) {
         Employee employee = employeeRepository.getEmployee(id);
         if (employee == null) {
-            throw new IdNotExistException("Employee with id " + id + " does not exist");
+            throw new IdNotExistException(String.format(EmployeeErrorMessage.EMPLOYEE_NOT_FOUND, id));
         }
         return employee;
     }
@@ -48,12 +48,12 @@ public class EmployeeService {
 
     public Employee updateEmployee(long id, Employee updatedEmployee){
         Employee existingEmployee = getEmployee(id);
-
+        
 
         if (!existingEmployee.isActiveStatus()) {
-            throw new InactiveEmployeeException("Cannot update inactive employee");
+            throw new InactiveEmployeeException(EmployeeErrorMessage.INACTIVE_EMPLOYEE_UPDATE);
         }
-
+        
 
         updatedEmployee.setActiveStatus(existingEmployee.isActiveStatus());
         return employeeRepository.updateEmployee(id, updatedEmployee);
