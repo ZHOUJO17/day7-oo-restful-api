@@ -1,5 +1,6 @@
 package com.example.demo;
 
+import com.example.demo.service.EmployeeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,11 +23,11 @@ class EmployeeTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private EmployeeController employeeController;
+    private EmployeeService employeeService;
 
     @BeforeEach
     void setUp() {
-        employeeController.getEmployees().clear();
+        employeeService.clearContext();
     }
 
     @Test
