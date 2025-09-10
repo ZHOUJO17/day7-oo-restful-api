@@ -1,73 +1,38 @@
 package com.example.demo.service;
 
+import com.example.demo.exception.IdNotExistException;
+import com.example.demo.exception.IllegalAgeAndSalaryException;
+import com.example.demo.exception.IllegalAgeException;
+import com.example.demo.exception.InactiveEmployeeException;
 import com.example.demo.pojo.Employee;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import com.example.demo.repository.EmployeeRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 @Service
 public class EmployeeService {
-    private List<Employee> employees = new ArrayList<>();
-
-    public List<Employee> getEmployees() {
-        return employees;
-    }
+    @Autowired
+    private EmployeeRepository employeeRepository;
 
     public void clearContext(){
-        employees.clear();
+        employeeRepository.clearContext();
     }
 
 
-    public Map<String,Long> createEmployee(Employee employee){
-        employee.setId(employees.size()+1);
-        employees.add(employee);
-        return Map.of(
-                "id",
-                employee.getId()
-        );
-    }
-
-    public Employee getEmployee(long id){
-        return employees.stream().filter(employee -> employee.getId() == id).findFirst().orElse(null);
-    }
-
-    public List<Employee> getAllEmployees(String gender, Integer page, Integer size){
-        List<Employee> result = employees;
-
-        if (gender != null) {
-            result = result.stream().filter(employee -> employee.getGender().equalsIgnoreCase(gender)).toList();
+    public Map<String, Object> createEmployee(Employee employee) {
+        if (employee.getAge() < 18) {
+            throw new IllegalAgeException("Age must be 18 or older");
         }
-        
 
-        if (page != null && size != null) {
-            int startIndex = (page - 1) * size;
-            int endIndex = Math.min(startIndex + size, result.size());
-            if (startIndex < result.size()) {
-                result = result.subList(startIndex, endIndex);
-            } else {
-                result = new ArrayList<>();
-            }
+        if (employee.getAge() >= 30 && employee.getSalary() < 20000) {
+            throw new IllegalAgeAndSalaryException("Employees over 30 years of age with a salary below 20000 cannot be created");
         }
-        
-        return result;
+
+        return employeeRepository.createEmployee(employee);
     }
 
-    public Employee updateEmployee(long id, Employee updatedEmployee){
-        Employee employee = employees.stream().filter(emp -> emp.getId() == id).findFirst().orElse(null);
-        if (employee != null) {
-            employee.setAge(updatedEmployee.getAge());
-            employee.setSalary(updatedEmployee.getSalary());
-        }
-        return employee;
-    }
-
-    public void deleteEmployee(long id){
-        employees.removeIf(employee -> employee.getId() == id);
-    }
 
 }

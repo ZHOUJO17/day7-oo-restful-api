@@ -1,11 +1,19 @@
 package com.example.demo.pojo;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 public class Employee {
     private long id;
     private String name;
     private int age;
     private double salary;
     private String gender;
+    @JsonProperty("activeStatus")
+    private boolean activeStatus = true; // Default to true for new employees
+
+
+    public Employee() {
+    }
 
     public Employee(long id, String name, int age, double salary, String gender) {
         this.id = id;
@@ -14,6 +22,17 @@ public class Employee {
         this.salary = salary;
         this.gender = gender;
     }
+
+    public Employee(long id, String name, int age, double salary, String gender, boolean activeStatus) {
+        this.id = id;
+        this.name = name;
+        this.age = age;
+        this.salary = salary;
+        this.gender = gender;
+        this.activeStatus = activeStatus;
+    }
+
+
 
     public long getId() {
         return id;
@@ -53,5 +72,14 @@ public class Employee {
 
     public void setGender(String gender) {
         this.gender = gender;
+    }
+
+    @JsonProperty("activeStatus")
+    public boolean isActiveStatus() {
+        return activeStatus;
+    }
+
+    public void setActiveStatus(boolean activeStatus) {
+        this.activeStatus = activeStatus;
     }
 }

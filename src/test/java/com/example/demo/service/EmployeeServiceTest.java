@@ -1,0 +1,93 @@
+package com.example.demo.service;
+
+import com.example.demo.exception.IdNotExistException;
+import com.example.demo.exception.IllegalAgeAndSalaryException;
+import com.example.demo.exception.IllegalAgeException;
+import com.example.demo.pojo.Employee;
+import com.example.demo.repository.EmployeeRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.stubbing.OngoingStubbing;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+
+
+@ExtendWith(SpringExtension.class)
+public class EmployeeServiceTest {
+
+    @BeforeEach
+    void setUp(){
+        employeeService.clearContext();
+    }
+
+    @Mock
+    EmployeeRepository employeeRepository;
+    @InjectMocks
+    EmployeeService employeeService;
+
+    @Test
+    void should_not_create_when_post_given_invalid_employee(){
+        Employee employee = new Employee(1,"Jonny",17,9000.0,"Male");
+        assertThrows(IllegalAgeException.class,()->{
+            employeeService.createEmployee(employee);
+        });
+    }
+
+
+
+    @Test
+    void should_get_exception_when_post_given_invalid_age_and_salary(){
+        assertThrows(IllegalAgeAndSalaryException.class,()->{
+            Employee employee = new Employee();
+            employee.setAge(35);
+            employee.setSalary(19000);
+            employeeService.createEmployee(employee);
+        });
+    }
+
+    @Test
+    void should_get_true_active_status_when_post_given_new_employee(){
+        Employee employee = new Employee();
+        employee.setActiveStatus(true);
+        when(employeeRepository.createEmployee(any())).thenReturn(new ObjectMapper().convertValue(employee,Map.class));
+        Employee employee1 = new Employee();
+        employee1.setSalary(20010);
+        employee1.setAge(35);
+        assertTrue((Boolean) employeeService.createEmployee(employee1).get("activeStatus"));
+        verify(employeeRepository,times(1)).createEmployee(any());
+    }
+
+
+
+
+    @Test
+    void should_throw_exception_when_create_employee_over_30_with_low_salary() {
+        Employee employee = new Employee();
+        employee.setAge(35);
+        employee.setSalary(15000); // Below 20000
+        employee.setName("Test Employee");
+        employee.setGender("Male");
+        
+        assertThrows(IllegalAgeAndSalaryException.class, () -> {
+            employeeService.createEmployee(employee);
+        });
+    }
+
+
+
+
+}

@@ -1,4 +1,4 @@
-package com.example.demo;
+package com.example.demo.controller;
 
 import com.example.demo.service.EmployeeService;
 import org.junit.jupiter.api.BeforeEach;
@@ -8,7 +8,6 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import com.example.demo.controller.EmployeeController;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -17,7 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-class EmployeeTest {
+class EmployeeControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -42,7 +41,8 @@ class EmployeeTest {
                 """;
         mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1));
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.activeStatus").value(true));
     }
 
     @Test
@@ -65,7 +65,8 @@ class EmployeeTest {
                 .andExpect(jsonPath("$.name").value("Jonny"))
                 .andExpect(jsonPath("$.age").value(18))
                 .andExpect(jsonPath("$.gender").value("Male"))
-                .andExpect(jsonPath("$.salary").value(9000.0));
+                .andExpect(jsonPath("$.salary").value(9000.0))
+                .andExpect(jsonPath("$.activeStatus").value(true));
     }
 
     @Test
@@ -79,8 +80,6 @@ class EmployeeTest {
         mockMvc.perform(get("/employees").param("gender", "male").contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk());
     }
-
-
 
     @Test
     void should_update_employee_when_put_given_valid_employee_data() throws Exception {
@@ -123,9 +122,10 @@ class EmployeeTest {
         mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
                 .andExpect(status().isCreated());
 
-        // Then delete the employee
+        // Then delete the employee (should return employee with activeStatus false)
         mockMvc.perform(delete("/employees/{id}", 1).contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.activeStatus").value(false));
     }
 
     @Test
@@ -139,7 +139,7 @@ class EmployeeTest {
                         "gender":"Male",
                         "salary":%d.0
                     }
-                    """.formatted(i, 20 + i, 5000 + i * 1000);
+                    """.formatted(i, 31, 20010);
             mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
                     .andExpect(status().isCreated());
         }
@@ -157,6 +157,96 @@ class EmployeeTest {
                 .andExpect(jsonPath("$.length()").value(5))
                 .andExpect(jsonPath("$[0].name").value("Employee6"))
                 .andExpect(jsonPath("$[4].name").value("Employee10"));
+    }
+
+    @Test
+    void should_get_404_when_get_given_invalid_id() throws Exception {
+        mockMvc.perform(get("/employees/{id}",1).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void should_get_400_when_post_given_invalid_age_and_salary_of_employee() throws Exception {
+        String requestBody = """
+                    {
+                        "name":"Test Employee",
+                        "age":31,
+                        "gender":"Male",
+                        "salary":19000
+                    }
+                    """;
+        mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void should_get_true_active_status_when_post_given_new_employee() throws Exception {
+        String requestBody = """
+                {
+                    "name":"Test Employee",
+                    "age":25,
+                    "gender":"Male",
+                    "salary":22000
+                }
+                """;
+        mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.activeStatus").value(true));
+    }
+
+    @Test
+    void should_get_false_active_status_when_delete_given_valid_id() throws Exception {
+        // First create an employee
+        String requestBody = """
+                {
+                    "name":"Test Employee",
+                    "age":25,
+                    "gender":"Male",
+                    "salary":22000
+                }
+                """;
+        mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.activeStatus").value(true));
+
+        // Then delete the employee and verify activeStatus is false
+        mockMvc.perform(delete("/employees/{id}",1).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.activeStatus").value(false));
+
+        // Also verify by getting the employee that it shows as inactive
+        mockMvc.perform(get("/employees/{id}",1).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.activeStatus").value(false));
+    }
+
+    @Test
+    void should_get_400_when_put_given_inactive_employee() throws Exception {
+        // First create an employee
+        String requestBody = """
+                {
+                    "name":"Test Employee",
+                    "age":25,
+                    "gender":"Male",
+                    "salary":22000
+                }
+                """;
+        mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+                .andExpect(status().isCreated());
+
+        // Delete the employee (set activeStatus to false)
+        mockMvc.perform(delete("/employees/{id}",1).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk());
+
+        // Try to update the inactive employee
+        String updateBody = """
+                {
+                    "age":30,
+                    "salary":25000
+                }
+                """;
+        mockMvc.perform(put("/employees/{id}", 1).contentType(MediaType.APPLICATION_JSON).content(updateBody))
+                .andExpect(status().isBadRequest());
     }
 
 }
