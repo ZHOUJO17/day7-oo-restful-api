@@ -46,5 +46,19 @@ public class EmployeeService {
         return employeeRepository.getAllEmployees(gender,page,size);
     }
 
+    public Employee updateEmployee(long id, Employee updatedEmployee){
+        Employee existingEmployee = getEmployee(id);
+
+
+        if (!existingEmployee.isActiveStatus()) {
+            throw new InactiveEmployeeException("Cannot update inactive employee");
+        }
+
+
+        updatedEmployee.setActiveStatus(existingEmployee.isActiveStatus());
+        return employeeRepository.updateEmployee(id, updatedEmployee);
+    }
+
+
 
 }

@@ -77,6 +77,24 @@ public class EmployeeServiceTest {
         verify(employeeRepository,times(1)).createEmployee(any());
     }
 
+
+    @Test
+    void should_throw_exception_when_update_inactive_employee() {
+        Employee inactiveEmployee = new Employee();
+        inactiveEmployee.setId(1);
+        inactiveEmployee.setActiveStatus(false);
+
+        when(employeeRepository.getEmployee(1L)).thenReturn(inactiveEmployee);
+
+        Employee updateEmployee = new Employee();
+        updateEmployee.setAge(30);
+        updateEmployee.setSalary(25000);
+
+        assertThrows(Exception.class, () -> {
+            employeeService.updateEmployee(1, updateEmployee);
+        });
+    }
+
     @Test
     void should_throw_exception_when_create_employee_over_30_with_low_salary() {
         Employee employee = new Employee();

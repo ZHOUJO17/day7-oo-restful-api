@@ -37,5 +37,10 @@ public class EmployeeController {
         return employeeService.getAllEmployees(gender,page,size);
     }
 
+    @PutMapping("/employees/{id}")
+    public Employee updateEmployee(@PathVariable long id, @RequestBody Employee updatedEmployee){
+        return employeeService.updateEmployee(id,updatedEmployee);
+    }
+
 
 }
