@@ -25,5 +25,10 @@ public class EmployeeController {
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
+    @GetMapping("/employees/{id}")
+    public ResponseEntity<Employee> getEmployee(@PathVariable long id)  {
+        return ResponseEntity.ok(employeeService.getEmployee(id));
+    }
+
 
 }

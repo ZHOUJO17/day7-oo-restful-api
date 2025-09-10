@@ -34,5 +34,13 @@ public class EmployeeService {
         return employeeRepository.createEmployee(employee);
     }
 
+    public Employee getEmployee(long id) {
+        Employee employee = employeeRepository.getEmployee(id);
+        if (employee == null) {
+            throw new IdNotExistException("Employee with id " + id + " does not exist");
+        }
+        return employee;
+    }
+
 
 }

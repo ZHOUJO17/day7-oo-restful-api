@@ -47,7 +47,13 @@ public class EmployeeServiceTest {
         });
     }
 
-
+    @Test
+    void should_get_exception_when_get_given_invalid_id(){
+        when(employeeRepository.getEmployee((long)1)).thenReturn(null);
+        assertThrows(IdNotExistException.class,()->{
+            employeeService.getEmployee(1);
+        });
+    }
 
     @Test
     void should_get_exception_when_post_given_invalid_age_and_salary(){
@@ -70,7 +76,6 @@ public class EmployeeServiceTest {
         assertTrue((Boolean) employeeService.createEmployee(employee1).get("activeStatus"));
         verify(employeeRepository,times(1)).createEmployee(any());
     }
-
 
 
 

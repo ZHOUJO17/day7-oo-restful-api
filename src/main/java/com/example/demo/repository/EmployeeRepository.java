@@ -28,5 +28,9 @@ public class EmployeeRepository {
         return result;
     }
 
+    public Employee getEmployee(Long id){
+        return employees.stream().filter(employee -> employee.getId() == id).findFirst().orElse(null);
+    }
+
 
 }
