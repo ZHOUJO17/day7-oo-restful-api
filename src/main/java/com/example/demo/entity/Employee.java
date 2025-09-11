@@ -1,8 +1,14 @@
-package com.example.demo.pojo;
+package com.example.demo.entity;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.persistence.*;
 
+import java.util.Objects;
+@Entity
+@Table(name = "t_employee")
 public class Employee {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
     private String name;
     private int age;
@@ -10,6 +16,7 @@ public class Employee {
     private String gender;
     @JsonProperty("activeStatus")
     private boolean activeStatus = true; // Default to true for new employees
+
 
 
     public Employee() {
@@ -82,4 +89,21 @@ public class Employee {
     public void setActiveStatus(boolean activeStatus) {
         this.activeStatus = activeStatus;
     }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name,gender);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if(obj == null || ! (obj instanceof Employee)){
+            return false;
+        }
+        Employee employee = (Employee) obj;
+        return name.equals(employee.getName()) && gender.equals(employee.getGender());
+
+    }
+
+
 }

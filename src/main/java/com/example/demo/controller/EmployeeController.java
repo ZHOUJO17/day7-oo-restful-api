@@ -1,17 +1,15 @@
 package com.example.demo.controller;
 
-import com.example.demo.exception.IdNotExistException;
-import com.example.demo.pojo.Employee;
+import com.example.demo.dto.UpdatedEmployeeDTO;
+import com.example.demo.entity.Employee;
 import com.example.demo.service.EmployeeService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 @RestController
 public class EmployeeController {
@@ -38,14 +36,15 @@ public class EmployeeController {
     }
 
     @PutMapping("/employees/{id}")
-    public Employee updateEmployee(@PathVariable long id, @RequestBody Employee updatedEmployee){
-        return employeeService.updateEmployee(id,updatedEmployee);
+    public ResponseEntity<Void> updateEmployee(@PathVariable long id, @RequestBody UpdatedEmployeeDTO updatedEmployee){
+        employeeService.updateEmployee(id,updatedEmployee);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/employees/{id}")
-    public ResponseEntity<Employee> deleteEmployee(@PathVariable long id) {
-        Employee deletedEmployee = employeeService.deleteEmployee(id);
-        return ResponseEntity.ok(deletedEmployee);
+    public ResponseEntity<Void> deleteEmployee(@PathVariable long id) {
+        employeeService.deleteEmployee(id);
+        return ResponseEntity.noContent().build();
     }
 
 }

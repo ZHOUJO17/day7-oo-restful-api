@@ -1,19 +1,20 @@
 package com.example.demo.service;
 
 import com.example.demo.constant.EmployeeErrorMessage;
+import com.example.demo.dto.UpdatedEmployeeDTO;
 import com.example.demo.exception.IdNotExistException;
 import com.example.demo.exception.IllegalAgeAndSalaryException;
 import com.example.demo.exception.IllegalAgeException;
-import com.example.demo.pojo.Employee;
+import com.example.demo.entity.Employee;
 import com.example.demo.repository.EmployeeRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.stubbing.OngoingStubbing;
-import org.springframework.http.MediaType;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 
@@ -30,10 +31,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ExtendWith(SpringExtension.class)
 public class EmployeeServiceTest {
 
-    @BeforeEach
-    void setUp(){
-        employeeService.clearContext();
-    }
 
     @Mock
     EmployeeRepository employeeRepository;
@@ -53,7 +50,7 @@ public class EmployeeServiceTest {
     void should_get_exception_when_get_given_invalid_id(){
         when(employeeRepository.getEmployee((long)1)).thenReturn(null);
         IdNotExistException exception = assertThrows(IdNotExistException.class,()->{
-            employeeService.getEmployee(1);
+            employeeService.getEmployee((long)1);
         });
         assertEquals(String.format(EmployeeErrorMessage.EMPLOYEE_NOT_FOUND, 1), exception.getMessage());
     }
@@ -82,23 +79,14 @@ public class EmployeeServiceTest {
     }
 
     @Test
-    void should_get_false_active_status_when_delete_given_valid_id() throws Exception {
+    void should_get_false_active_status_when_delete_given_valid_id() {
         Employee employee = new Employee();
-        employee.setAge(25);
-        employee.setSalary(22000);
-        employee.setName("Test Employee");
-        employee.setGender("Male");
-
-        when(employeeRepository.createEmployee(any())).thenReturn(new ObjectMapper().convertValue(employee,Map.class));
-        when(employeeRepository.getEmployee(1L)).thenReturn(employee);
-
-        Employee deletedEmployee = new Employee();
-        deletedEmployee.setActiveStatus(false);
-        when(employeeRepository.updateEmployee(eq(1L), any())).thenReturn(deletedEmployee);
-
-        employeeService.createEmployee(employee);
-        Employee result = employeeService.deleteEmployee(1);
-        assertFalse(result.isActiveStatus());
+        employee.setAge(30);
+        when(employeeRepository.getEmployee((long)1)).thenReturn(employee);
+        employeeService.deleteEmployee(1);
+        ArgumentCaptor<Employee> employeeArgumentCaptorCaptor = ArgumentCaptor.forClass(Employee.class);
+        verify(employeeRepository,times(1)).updateEmployee(eq(1L),employeeArgumentCaptorCaptor.capture());
+        assertFalse(employeeArgumentCaptorCaptor.getValue().isActiveStatus());
     }
 
     @Test
@@ -109,7 +97,7 @@ public class EmployeeServiceTest {
 
         when(employeeRepository.getEmployee(1L)).thenReturn(inactiveEmployee);
 
-        Employee updateEmployee = new Employee();
+        UpdatedEmployeeDTO updateEmployee = new UpdatedEmployeeDTO();
         updateEmployee.setAge(30);
         updateEmployee.setSalary(25000);
 

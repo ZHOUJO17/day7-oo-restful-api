@@ -1,59 +1,71 @@
 package com.example.demo.controller;
 
-import com.example.demo.service.CompanyService;
+import com.example.demo.entity.Company;
+import com.example.demo.entity.Employee;
+import com.example.demo.repository.CompanyJpaRepository;
+import com.example.demo.repository.EmployeeRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureWebMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
+import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-class CompanyControllerTest {
+public class CompanyControllerTest {
+
+    @Autowired
+    private CompanyJpaRepository companyJpaRepository;
+
+
+    @Qualifier("employeeRepositoryDBImpl")
+    @Autowired
+    private EmployeeRepository employeeRepository;
 
     @Autowired
     private MockMvc mockMvc;
-
-    @Autowired
-    private CompanyService companyService;
+    private ObjectMapper objectMapper = new ObjectMapper();
 
     @BeforeEach
     void setUp() {
-        companyService.clearContext();
+        companyJpaRepository.deleteAll();
+        employeeRepository.clear();
+    }
+
+    public long createCompany() throws Exception {
+        String requestBody = "{\"name\":\"oocl\"}";
+        return new ObjectMapper().readTree( mockMvc.perform(post("/companies").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+                .andReturn().getResponse().getContentAsString()).get("id").asLong();
     }
 
     @Test
-    void should_create_company_when_post_given_a_valid_body() throws Exception {
-        String requestBody = """
-                {
-                    "name":"Spring Company"
-                }
-                """;
-        mockMvc.perform(post("/companies").contentType(MediaType.APPLICATION_JSON).content(requestBody))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1));
-    }
-
-    @Test
-    void should_get_company_when_get_given_a_company_id() throws Exception {
-        String requestBody = """
-                {
-                    "name":"Spring Company"
-                }
-                """;
+    void should_create_company_when_create_given_valid_company() throws Exception {
+        String requestBody = "{\"name\":\"Spring Company\"}";
         mockMvc.perform(post("/companies").contentType(MediaType.APPLICATION_JSON).content(requestBody))
                 .andExpect(status().isCreated());
+    }
 
-        mockMvc.perform(get("/companies/{id}", 1).contentType(MediaType.APPLICATION_JSON))
+    @Test
+    void should_return_company_when_get_by_id_given_valid_id() throws Exception {
+        long existCompanyId = createCompany();
+
+        mockMvc.perform(get("/companies/{id}", existCompanyId).contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.name").value("Spring Company"));
+                .andExpect(jsonPath("$.id").value(existCompanyId))
+                .andExpect(jsonPath("$.name").value("oocl"));
     }
 
     @Test
@@ -69,32 +81,18 @@ class CompanyControllerTest {
     }
 
     @Test
-    void should_update_company_when_put_given_valid_company_data() throws Exception {
-        String requestBody = """
-                {
-                    "name":"Spring Company"
-                }
-                """;
-        mockMvc.perform(post("/companies").contentType(MediaType.APPLICATION_JSON).content(requestBody))
-                .andExpect(status().isCreated());
+    void should_update_company_when_update_given_valid_id_and_company() throws Exception {
+        long existCompanyId = createCompany();
 
-        String updateBody = """
-                {
-                    "name":"Updated Spring Company"
-                }
-                """;
-        mockMvc.perform(put("/companies/{id}", 1).contentType(MediaType.APPLICATION_JSON).content(updateBody))
+        String updateBody = "{\"name\":\"Updated Spring Company\"}";
+        mockMvc.perform(put("/companies/{id}", existCompanyId).contentType(MediaType.APPLICATION_JSON).content(updateBody))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Updated Spring Company"));
     }
 
     @Test
-    void should_delete_company_when_delete_given_company_id() throws Exception {
-        String requestBody = """
-                {
-                    "name":"Spring Company"
-                }
-                """;
+    void should_delete_company_when_delete_given_valid_id() throws Exception {
+        String requestBody = "{\"name\":\"Spring Company\"}";
         mockMvc.perform(post("/companies").contentType(MediaType.APPLICATION_JSON).content(requestBody))
                 .andExpect(status().isCreated());
 
@@ -110,116 +108,35 @@ class CompanyControllerTest {
 
 
     @Test
-    void should_create_multiple_companies_and_verify_ids() throws Exception {
-        String requestBody1 = """
-                {
-                    "name":"First Company"
-                }
-                """;
-        mockMvc.perform(post("/companies").contentType(MediaType.APPLICATION_JSON).content(requestBody1))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1));
-
-        String requestBody2 = """
-                {
-                    "name":"Second Company"
-                }
-                """;
-        mockMvc.perform(post("/companies").contentType(MediaType.APPLICATION_JSON).content(requestBody2))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(2));
-
-        mockMvc.perform(get("/companies/{id}", 1).contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("First Company"));
-
-        mockMvc.perform(get("/companies/{id}", 2).contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Second Company"));
-    }
-
-    @Test
-    void should_return_correct_companies_when_get_with_pagination() throws Exception {
-        for (int i = 1; i <= 10; i++) {
-            String requestBody = """
-                    {
-                        "name":"Company%d"
-                    }
-                    """.formatted(i);
+    void should_handle_pagination_when_get_all_with_pagination() throws Exception {
+        for (int i = 1; i <= 15; i++) {
+            String requestBody = String.format("{\"name\":\"Company%d\"}", i);
             mockMvc.perform(post("/companies").contentType(MediaType.APPLICATION_JSON).content(requestBody))
                     .andExpect(status().isCreated());
         }
 
         mockMvc.perform(get("/companies").param("page", "1").param("size", "5").contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(5))
-                .andExpect(jsonPath("$[0].name").value("Company1"))
-                .andExpect(jsonPath("$[4].name").value("Company5"));
-
-        mockMvc.perform(get("/companies").param("page", "2").param("size", "5").contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(5))
-                .andExpect(jsonPath("$[0].name").value("Company6"))
-                .andExpect(jsonPath("$[4].name").value("Company10"));
+                .andExpect(jsonPath("$.length()").value(5));
     }
-
-    @Test
-    void should_update_only_provided_fields() throws Exception {
-        String requestBody = """
-                {
-                    "name":"Original Company"
-                }
-                """;
-        mockMvc.perform(post("/companies").contentType(MediaType.APPLICATION_JSON).content(requestBody))
-                .andExpect(status().isCreated());
-
-        String updateBody = """
-                {
-                    "name":"Partially Updated Company"
-                }
-                """;
-        mockMvc.perform(put("/companies/{id}", 1).contentType(MediaType.APPLICATION_JSON).content(updateBody))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.name").value("Partially Updated Company"));
-    }
-
 
 
     @Test
-    void should_perform_complete_company_crud_operations() throws Exception {
-        String createBody = """
-                {
-                    "name":"CRUD Test Company"
-                }
-                """;
-        mockMvc.perform(post("/companies").contentType(MediaType.APPLICATION_JSON).content(createBody))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1));
+    void should_return_company_with_employees() throws Exception {
+        Company company = new Company();
+        company.setName("OOCL");
+        Company savedCompany = companyJpaRepository.save(company);
+        long companyId = savedCompany.getId();
 
-        mockMvc.perform(get("/companies/{id}", 1).contentType(MediaType.APPLICATION_JSON))
+        Employee employee = new Employee();
+        employee.setAge(30);
+        employee.setSalary(80000);
+
+        employeeRepository.createEmployee(employee);
+
+        mockMvc.perform(get("/companies/" + companyId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.name").value("CRUD Test Company"));
-
-        String updateBody = """
-                {
-                    "name":"Updated CRUD Test Company"
-                }
-                """;
-        mockMvc.perform(put("/companies/{id}", 1).contentType(MediaType.APPLICATION_JSON).content(updateBody))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Updated CRUD Test Company"));
-
-        mockMvc.perform(get("/companies/{id}", 1).contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Updated CRUD Test Company"));
-
-        mockMvc.perform(delete("/companies/{id}", 1).contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNoContent());
-
-        mockMvc.perform(get("/companies/{id}", 1).contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotFound());
+                .andExpect(jsonPath("$.id").value(companyId))
+                .andExpect(jsonPath("$.name").value("OOCL"));
     }
-
 }

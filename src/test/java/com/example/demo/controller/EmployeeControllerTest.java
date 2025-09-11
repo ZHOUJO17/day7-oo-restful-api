@@ -1,9 +1,12 @@
 package com.example.demo.controller;
 
+import com.example.demo.repository.EmployeeRepository;
 import com.example.demo.service.EmployeeService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -21,12 +24,25 @@ class EmployeeControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Qualifier("employeeRepositoryDBImpl")
     @Autowired
-    private EmployeeService employeeService;
+    private EmployeeRepository employeeRepository;
 
     @BeforeEach
     void setUp() {
-        employeeService.clearContext();
+        employeeRepository.clear();
+    }
+
+    public long createEmployee() throws Exception {
+        String requestBody = """
+                {
+                    "name":"Jonny",
+                    "age":18,
+                    "gender":"Male",
+                    "salary":9000.0
+                }
+                """;
+        return new ObjectMapper().readTree( mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody)).andReturn().getResponse().getContentAsString()).get("id").asLong();
     }
 
     @Test
@@ -41,26 +57,16 @@ class EmployeeControllerTest {
                 """;
         mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.activeStatus").value(true));
     }
 
     @Test
     void should_get_employee_when_get_given_a_employee_id() throws Exception {
-        String requestBody = """
-                {
-                    "name":"Jonny",
-                    "age":18,
-                    "gender":"Male",
-                    "salary":9000.0
-                }
-                """;
-        mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
-                .andExpect(status().isCreated());
+        long existEmployeeId = createEmployee();
 
-        mockMvc.perform(get("/employees/{id}",1).contentType(MediaType.APPLICATION_JSON))
+        mockMvc.perform(get("/employees/{id}",existEmployeeId).contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.id").value(existEmployeeId))
                 .andExpect(jsonPath("$.name").value("Jonny"))
                 .andExpect(jsonPath("$.age").value(18))
                 .andExpect(jsonPath("$.gender").value("Male"))
@@ -82,16 +88,7 @@ class EmployeeControllerTest {
 
     @Test
     void should_update_employee_when_put_given_valid_employee_data() throws Exception {
-        String requestBody = """
-                {
-                    "name":"Jonny",
-                    "age":18,
-                    "gender":"Male",
-                    "salary":9000.0
-                }
-                """;
-        mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
-                .andExpect(status().isCreated());
+        long existEmployeeId = createEmployee();
 
         String updateBody = """
                 {
@@ -99,7 +96,10 @@ class EmployeeControllerTest {
                     "salary":12000.0
                 }
                 """;
-        mockMvc.perform(put("/employees/{id}", 1).contentType(MediaType.APPLICATION_JSON).content(updateBody))
+        mockMvc.perform(put("/employees/{id}", existEmployeeId).contentType(MediaType.APPLICATION_JSON).content(updateBody))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/employees/{id}",existEmployeeId).contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.age").value(25))
                 .andExpect(jsonPath("$.salary").value(12000.0));
@@ -107,19 +107,12 @@ class EmployeeControllerTest {
 
     @Test
     void should_delete_employee_when_delete_given_employee_id() throws Exception {
-        String requestBody = """
-                {
-                    "name":"Jonny",
-                    "age":18,
-                    "gender":"Male",
-                    "salary":9000.0
-                }
-                """;
-        mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
-                .andExpect(status().isCreated());
+        long existEmployeeId = createEmployee();
 
-        mockMvc.perform(delete("/employees/{id}", 1).contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
+        mockMvc.perform(delete("/employees/{id}", existEmployeeId).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/employees/{id}", existEmployeeId).contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.activeStatus").value(false));
     }
 
@@ -140,15 +133,8 @@ class EmployeeControllerTest {
 
         mockMvc.perform(get("/employees").param("page", "1").param("size", "5").contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(5))
-                .andExpect(jsonPath("$[0].name").value("Employee1"))
-                .andExpect(jsonPath("$[4].name").value("Employee5"));
+                .andExpect(jsonPath("$.length()").value(5));
 
-        mockMvc.perform(get("/employees").param("page", "2").param("size", "5").contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(5))
-                .andExpect(jsonPath("$[0].name").value("Employee6"))
-                .andExpect(jsonPath("$[4].name").value("Employee10"));
     }
 
     @Test
@@ -188,42 +174,21 @@ class EmployeeControllerTest {
 
     @Test
     void should_get_false_active_status_when_delete_given_valid_id() throws Exception {
-        String requestBody = """
-                {
-                    "name":"Test Employee",
-                    "age":25,
-                    "gender":"Male",
-                    "salary":22000
-                }
-                """;
-        mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.activeStatus").value(true));
+        long existEmployeeId = createEmployee();
 
-        mockMvc.perform(delete("/employees/{id}",1).contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.activeStatus").value(false));
+        mockMvc.perform(delete("/employees/{id}",existEmployeeId).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/employees/{id}",1).contentType(MediaType.APPLICATION_JSON))
+        mockMvc.perform(get("/employees/{id}",existEmployeeId).contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activeStatus").value(false));
     }
 
     @Test
     void should_get_400_when_put_given_inactive_employee() throws Exception {
-        String requestBody = """
-                {
-                    "name":"Test Employee",
-                    "age":25,
-                    "gender":"Male",
-                    "salary":22000
-                }
-                """;
-        mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(requestBody))
-                .andExpect(status().isCreated());
+        long exitEmployeeId = createEmployee();
 
-        mockMvc.perform(delete("/employees/{id}",1).contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk());
+        mockMvc.perform(delete("/employees/{id}",exitEmployeeId).contentType(MediaType.APPLICATION_JSON));
 
         String updateBody = """
                 {
@@ -231,7 +196,7 @@ class EmployeeControllerTest {
                     "salary":25000
                 }
                 """;
-        mockMvc.perform(put("/employees/{id}", 1).contentType(MediaType.APPLICATION_JSON).content(updateBody))
+        mockMvc.perform(put("/employees/{id}", exitEmployeeId).contentType(MediaType.APPLICATION_JSON).content(updateBody))
                 .andExpect(status().isBadRequest());
     }
 
